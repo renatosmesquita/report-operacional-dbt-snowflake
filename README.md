@@ -126,6 +126,6 @@ dbt build
 - `fct_work_order`: fato detalhado no grão de ordem de serviço concluída (`incremental` + `merge`).
 - `fct_daily_operational_kpis`: fato agregado no grão `date_day + geography_code + service_code`.
 
-## Licença
+## Autor
 
-MIT — ver `LICENSE`.
+**Renato da Silva Mesquita** — Especialista em BI | Engenheiro de Dados | Arquiteto de Dados
