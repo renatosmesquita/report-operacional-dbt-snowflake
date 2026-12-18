@@ -1,0 +1,9 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: RAW
+    description: "Camada de aterrissagem bruta (carregada via dbt seed neste laboratório)."
+    tables:
+      - name: raw_work_orders
+        description: "Ordens operacionais brutas recebidas dos sistemas de campo."

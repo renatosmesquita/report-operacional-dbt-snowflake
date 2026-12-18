@@ -1,0 +1,82 @@
+version: 2
+
+models:
+  - name: stg_work_orders
+    description: "Ordens operacionais padronizadas e deduplicadas."
+    columns:
+      - name: work_order_id
+        tests: [not_null, unique]
+      - name: event_date
+        tests: [not_null]
+      - name: status
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['COMPLETED', 'OPEN', 'CANCELLED']
+
+  - name: stg_geography
+    description: "Padronização de regionais e áreas operacionais."
+    columns:
+      - name: geography_code
+        tests: [not_null, unique]
+
+  - name: stg_service
+    description: "Padronização de serviços e famílias operacionais."
+    columns:
+      - name: service_code
+        tests: [not_null, unique]
+
+  - name: dim_date
+    description: "Dimensão calendário derivada dos eventos operacionais."
+    columns:
+      - name: date_day
+        tests: [not_null, unique]
+
+  - name: dim_geography
+    description: "Dimensão conformada de geografia e áreas."
+    columns:
+      - name: geography_code
+        tests: [not_null, unique]
+
+  - name: dim_service
+    description: "Dimensão conformada de serviços."
+    columns:
+      - name: service_code
+        tests: [not_null, unique]
+
+  - name: fct_work_order
+    description: "Fato detalhado no grão de ordem de serviço concluída."
+    columns:
+      - name: work_order_id
+        tests: [not_null, unique]
+      - name: event_date
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: geography_code
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_code
+      - name: service_code
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_service')
+                field: service_code
+
+  - name: fct_daily_operational_kpis
+    description: "KPIs agregados no grão data + unidade + serviço."
+    columns:
+      - name: date_day
+        tests: [not_null]
+      - name: geography_code
+        tests: [not_null]
+      - name: service_code
+        tests: [not_null]
+      - name: completed_orders
+        tests: [not_null]

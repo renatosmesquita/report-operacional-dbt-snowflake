@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report Operacional — Modern Data Platform (Snowflake + dbt)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        snowflake: '#29B5E8',
+                        dbt: '#FF694B',
+                        slateDark: '#0B1120',
+                        slateCard: '#111827',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0B1120; color: #F8FAFC; }
+        .glass-card {
+            background: rgba(17, 24, 39, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #29B5E8 0%, #38BDF8 45%, #FF694B 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .layer-active {
+            border-color: #29B5E8 !important;
+            background: rgba(41, 181, 232, 0.12) !important;
+            box-shadow: 0 0 25px rgba(41, 181, 232, 0.18);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-snowflake/30 selection:text-white">
+
+    <!-- Navbar -->
+    <header class="sticky top-0 z-50 glass-card border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-snowflake to-dbt flex items-center justify-center font-mono font-bold text-slate-950 text-sm shadow-lg">
+                    RO
+                </div>
+                <div>
+                    <span class="font-bold text-white tracking-tight">Report Operacional</span>
+                    <span class="hidden sm:inline-block text-xs font-mono text-snowflake ml-2 px-2 py-0.5 rounded bg-snowflake/10 border border-snowflake/30">Snowflake + dbt Core</span>
+                </div>
+            </div>
+            <nav class="hidden lg:flex items-center gap-5 text-sm text-slate-300">
+                <a href="#contexto" class="hover:text-snowflake transition">Contexto</a>
+                <a href="#arquitetura" class="hover:text-snowflake transition">Arquitetura</a>
+                <a href="#de-para" class="hover:text-snowflake transition">De → Para</a>
+                <a href="#simulador" class="hover:text-snowflake transition">KPIs</a>
+                <a href="#governanca" class="hover:text-snowflake transition">Governança & LGPD</a>
+                <a href="#finops" class="hover:text-snowflake transition">FinOps & OPEX</a>
+            </nav>
+            <div class="flex items-center gap-2">
+                <a href="../README.md" class="text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                    Docs & Código
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="relative overflow-hidden pt-16 pb-20 lg:pt-24 lg:pb-28 border-b border-slate-800/80">
+        <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-snowflake/15 via-transparent to-transparent pointer-events-none"></div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+            <div class="max-w-3xl">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-700/80 text-xs font-mono text-slate-300 mb-6">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Case de Modernização de Engenharia de Dados, Governança & FinOps
+                </div>
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.1]">
+                    De um ecossistema legado SQL Server para uma <span class="gradient-text">Modern Data Platform</span>
+                </h1>
+                <p class="mt-6 text-lg text-slate-300 leading-relaxed">
+                    Arquitetura analítica versionada, testável e orientada a contrato para apuração de indicadores operacionais de campo — migrando fluxos distribuídos de ETL para <strong class="text-white">Snowflake</strong>, <strong class="text-white">dbt Core</strong> e <strong class="text-white">GitHub Actions</strong>, com foco em <strong class="text-white">Governança, LGPD e OPEX previsível</strong>.
+                </p>
+                <div class="mt-8 flex flex-wrap gap-4">
+                    <a href="#arquitetura" class="px-6 py-3 rounded-xl bg-snowflake hover:bg-sky-400 text-slate-950 font-semibold text-sm transition shadow-lg shadow-snowflake/20">
+                        Explorar Arquitetura ELT
+                    </a>
+                    <a href="#simulador" class="px-6 py-3 rounded-xl glass-card hover:border-slate-500 text-white font-semibold text-sm transition">
+                        Simular KPIs na Camada MART
+                    </a>
+                </div>
+            </div>
+
+            <!-- Escala do Desafio Original -->
+            <div class="mt-16 grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="glass-card rounded-2xl p-5">
+                    <p class="text-xs font-mono uppercase tracking-wider text-slate-400">Escala de Métricas</p>
+                    <p class="mt-2 text-3xl font-extrabold text-white">426</p>
+                    <p class="mt-1 text-sm text-slate-300">Indicadores calculados diariamente</p>
+                </div>
+                <div class="glass-card rounded-2xl p-5">
+                    <p class="text-xs font-mono uppercase tracking-wider text-slate-400">Pipelines Legados</p>
+                    <p class="mt-2 text-3xl font-extrabold text-snowflake">60</p>
+                    <p class="mt-1 text-sm text-slate-300">Processos ETL consolidados em dbt</p>
+                </div>
+                <div class="glass-card rounded-2xl p-5">
+                    <p class="text-xs font-mono uppercase tracking-wider text-slate-400">Fontes & Domínios</p>
+                    <p class="mt-2 text-3xl font-extrabold text-dbt">51</p>
+                    <p class="mt-1 text-sm text-slate-300">Bases operacionais e contratuais</p>
+                </div>
+                <div class="glass-card rounded-2xl p-5">
+                    <p class="text-xs font-mono uppercase tracking-wider text-slate-400">Distribuição</p>
+                    <p class="mt-2 text-3xl font-extrabold text-emerald-400">64+</p>
+                    <p class="mt-1 text-sm text-slate-300">Relatórios (Portal, E-mail & Bot)</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contexto Operacional -->
+    <section id="contexto" class="py-20 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-2xl">
+                <span class="text-xs font-mono uppercase tracking-widest text-snowflake">01. Contexto de Negócio</span>
+                <h2 class="mt-2 text-3xl font-bold text-white">O desafio da operação de serviços de campo</h2>
+                <p class="mt-4 text-slate-300">
+                    Operações de telecomunicações e serviços externos exigem apuração diária e intradia por regional, coordenador de área, equipe e família de serviço (Voz, Banda Larga, Fibra, DTH), sustentando programas de performance e auditoria contratual.
+                </p>
+            </div>
+
+            <div class="mt-12 grid md:grid-cols-3 gap-6">
+                <div class="glass-card rounded-2xl p-6">
+                    <div class="w-10 h-10 rounded-xl bg-snowflake/15 border border-snowflake/30 flex items-center justify-center text-snowflake font-mono font-bold mb-4">01</div>
+                    <h3 class="text-lg font-bold text-white">Single Source of Truth</h3>
+                    <p class="mt-2 text-sm text-slate-300 leading-relaxed">
+                        Centralização das regras de negócio no Data Warehouse (grão diário e detalhe de ordem), eliminando cálculos duplicados em planilhas, scripts locais ou painéis isolados.
+                    </p>
+                </div>
+                <div class="glass-card rounded-2xl p-6">
+                    <div class="w-10 h-10 rounded-xl bg-dbt/15 border border-dbt/30 flex items-center justify-center text-dbt font-mono font-bold mb-4">02</div>
+                    <h3 class="text-lg font-bold text-white">Batimento & Reconciliação</h3>
+                    <p class="mt-2 text-sm text-slate-300 leading-relaxed">
+                        Inspirado na rotina rigorosa de batimento (<em>NUM, DEN e DESVIO</em> contra fontes oficiais), o pipeline valida integridade referencial, taxas entre 0 e 1 e contagem entre camadas.
+                    </p>
+                </div>
+                <div class="glass-card rounded-2xl p-6">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-mono font-bold mb-4">03</div>
+                    <h3 class="text-lg font-bold text-white">Programas de Eficiência</h3>
+                    <p class="mt-2 text-sm text-slate-300 leading-relaxed">
+                        Suporte analítico a programas de meritocracia e qualidade (<em>Eficiência Operacional</em>, <em>Liga dos Campeões</em> e <em>Qualidade em Foco</em>) com rastreabilidade até a ordem de serviço.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Arquitetura Interativa -->
+    <section id="arquitetura" class="py-20 border-b border-slate-800/80 bg-slate-950/40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <span class="text-xs font-mono uppercase tracking-widest text-snowflake">02. Arquitetura ELT</span>
+                    <h2 class="mt-2 text-3xl font-bold text-white">Fluxo em camadas no Snowflake + dbt</h2>
+                    <p class="mt-2 text-slate-300">Clique em cada camada abaixo para inspecionar a materialização, os modelos e o código SQL.</p>
+                </div>
+                <span class="text-xs font-mono text-slate-400 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800">
+                    Orquestração CI: GitHub Actions → dbt build
+                </span>
+            </div>
+
+            <!-- Pipeline Cards -->
+            <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4" id="layer-buttons">
+                <button onclick="selectLayer('raw')" id="btn-raw" class="layer-btn layer-active text-left glass-card rounded-2xl p-5 transition cursor-pointer">
+                    <span class="text-xs font-mono text-slate-400">CAMADA 01</span>
+                    <h3 class="mt-1 text-lg font-bold text-white">RAW</h3>
+                    <p class="mt-1 text-xs text-slate-300">Landing / Seeds</p>
+                    <span class="mt-3 inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">Schema: RAW</span>
+                </button>
+                <button onclick="selectLayer('stg')" id="btn-stg" class="layer-btn text-left glass-card rounded-2xl p-5 transition cursor-pointer hover:border-slate-600">
+                    <span class="text-xs font-mono text-snowflake">CAMADA 02</span>
+                    <h3 class="mt-1 text-lg font-bold text-white">STAGING</h3>
+                    <p class="mt-1 text-xs text-slate-300">Tipagem & Deduplicação</p>
+                    <span class="mt-3 inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-snowflake/15 text-snowflake">View · Schema: STG</span>
+                </button>
+                <button onclick="selectLayer('int')" id="btn-int" class="layer-btn text-left glass-card rounded-2xl p-5 transition cursor-pointer hover:border-slate-600">
+                    <span class="text-xs font-mono text-amber-400">CAMADA 03</span>
+                    <h3 class="mt-1 text-lg font-bold text-white">INTERMEDIATE</h3>
+                    <p class="mt-1 text-xs text-slate-300">Regras & Enriquecimento</p>
+                    <span class="mt-3 inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">View · Schema: INT</span>
+                </button>
+                <button onclick="selectLayer('mart')" id="btn-mart" class="layer-btn text-left glass-card rounded-2xl p-5 transition cursor-pointer hover:border-slate-600">
+                    <span class="text-xs font-mono text-emerald-400">CAMADA 04</span>
+                    <h3 class="mt-1 text-lg font-bold text-white">MARTS</h3>
+                    <p class="mt-1 text-xs text-slate-300">Star Schema & KPIs</p>
+                    <span class="mt-3 inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">Table/Merge · MART</span>
+                </button>
+                <button onclick="selectLayer('snap')" id="btn-snap" class="layer-btn text-left glass-card rounded-2xl p-5 transition cursor-pointer hover:border-slate-600">
+                    <span class="text-xs font-mono text-dbt">GOVERNANÇA</span>
+                    <h3 class="mt-1 text-lg font-bold text-white">SNAPSHOTS & TESTS</h3>
+                    <p class="mt-1 text-xs text-slate-300">SCD Tipo 2 & Contratos</p>
+                    <span class="mt-3 inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-dbt/15 text-dbt">dbt test / snapshot</span>
+                </button>
+            </div>
+
+            <!-- Layer Inspector Panel -->
+            <div class="mt-6 glass-card rounded-2xl p-6 lg:p-8 grid lg:grid-cols-12 gap-8 items-start">
+                <div class="lg:col-span-5" id="layer-details"></div>
+                <div class="lg:col-span-7">
+                    <div class="flex items-center justify-between bg-slate-950 px-4 py-2.5 rounded-t-xl border border-slate-800">
+                        <span class="text-xs font-mono text-slate-400" id="code-filename">dbt_project.yml</span>
+                        <span class="text-[11px] font-mono text-snowflake">Snowflake SQL / dbt</span>
+                    </div>
+                    <pre class="bg-slate-950/90 p-4 rounded-b-xl border-x border-b border-slate-800 text-xs font-mono text-slate-200 overflow-x-auto leading-relaxed"><code id="code-snippet"></code></pre>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Matriz De -> Para -->
+    <section id="de-para" class="py-20 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-2xl">
+                <span class="text-xs font-mono uppercase tracking-widest text-dbt">03. Evolução Arquitetural</span>
+                <h2 class="mt-2 text-3xl font-bold text-white">Matriz De → Para: Legado vs. Moderno</h2>
+                <p class="mt-3 text-slate-300">Comparativo direto entre a operação original em SQL Server e a arquitetura modernizada no repositório.</p>
+            </div>
+
+            <div class="mt-10 overflow-x-auto glass-card rounded-2xl">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-800 text-xs font-mono uppercase text-slate-400 bg-slate-900/60">
+                            <th class="py-4 px-6">Pilar</th>
+                            <th class="py-4 px-6">DE (Operação Legada SQL Server)</th>
+                            <th class="py-4 px-6 text-snowflake">PARA (Snowflake + dbt Core)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/80 text-sm">
+                        <tr class="hover:bg-slate-900/40">
+                            <td class="py-4 px-6 font-semibold text-white">Ingestão & Staging</td>
+                            <td class="py-4 px-6 text-slate-400">Arquivos CSV/XLS via FTP e cargas diretas em Staging SQL Server.</td>
+                            <td class="py-4 px-6 text-slate-200">Camada <code class="text-snowflake">RAW</code> imutável + <code class="text-snowflake">STG</code> com <code class="text-xs bg-slate-800 px-1.5 py-0.5 rounded">try_to_*</code> e deduplicação <code class="text-xs bg-slate-800 px-1.5 py-0.5 rounded">QUALIFY ROW_NUMBER()</code>.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-900/40">
+                            <td class="py-4 px-6 font-semibold text-white">Transformação & Regras</td>
+                            <td class="py-4 px-6 text-slate-400">60 processos ETL (SSIS/Procedures) alimentando 51 bases de indicadores.</td>
+                            <td class="py-4 px-6 text-slate-200">Modelagem modular em SQL/Jinja (<code class="text-snowflake">INT</code> + <code class="text-snowflake">MART</code>), versionada no Git com linhagem (DAG).</td>
+                        </tr>
+                        <tr class="hover:bg-slate-900/40">
+                            <td class="py-4 px-6 font-semibold text-white">Modelo Dimensional</td>
+                            <td class="py-4 px-6 text-slate-400">Tabelas consolidadas por relatório e visão departamental.</td>
+                            <td class="py-4 px-6 text-slate-200">Star Schema (<code class="text-snowflake">dim_date</code>, <code class="text-snowflake">dim_geography</code>, <code class="text-snowflake">dim_service</code>) + fatos em dois grãos (<code class="text-snowflake">fct_work_order</code> e <code class="text-snowflake">fct_daily_operational_kpis</code>).</td>
+                        </tr>
+                        <tr class="hover:bg-slate-900/40">
+                            <td class="py-4 px-6 font-semibold text-white">Qualidade & Batimento</td>
+                            <td class="py-4 px-6 text-slate-400">Conferência manual de NUM/DEN/DESVIO contra portais oficiais.</td>
+                            <td class="py-4 px-6 text-slate-200">Testes automatizados (<code class="text-xs bg-slate-800 px-1.5 py-0.5 rounded">unique</code>, <code class="text-xs bg-slate-800 px-1.5 py-0.5 rounded">relationships</code>) + testes singulares de consistência matemática e reconciliação.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-900/40">
+                            <td class="py-4 px-6 font-semibold text-white">CI/CD & Operação</td>
+                            <td class="py-4 px-6 text-slate-400">Publicação manual e reprocessamento ad-hoc.</td>
+                            <td class="py-4 px-6 text-slate-200">GitHub Actions com schemas efêmeros (<code class="text-xs bg-slate-800 px-1.5 py-0.5 rounded">CI_${run_number}</code>), carga incremental <code class="text-xs bg-slate-800 px-1.5 py-0.5 rounded">merge</code> e Runbook de incidentes.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Simulador Interativo de KPIs -->
+    <section id="simulador" class="py-20 border-b border-slate-800/80 bg-slate-950/40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+                <div>
+                    <span class="text-xs font-mono uppercase tracking-widest text-emerald-400">04. Camada MART em Ação</span>
+                    <h2 class="mt-2 text-3xl font-bold text-white">Explorador de KPIs (<code class="text-snowflake text-2xl">fct_daily_operational_kpis</code>)</h2>
+                    <p class="mt-2 text-slate-300">Simulação fiel usando os registros sintéticos de <code class="text-xs bg-slate-800 px-2 py-0.5 rounded">seeds/raw_work_orders.csv</code>. As taxas são recalculadas a partir dos numeradores e denominadores.</p>
+                </div>
+
+                <div class="flex flex-wrap gap-3">
+                    <div>
+                        <label class="block text-[11px] font-mono text-slate-400 mb-1">REGIONAL (geography_code)</label>
+                        <select id="filter-geo" onchange="updateDashboard()" class="bg-slate-900 border border-slate-700 text-white text-sm rounded-xl px-3.5 py-2 focus:outline-none focus:border-snowflake">
+                            <option value="ALL">Todas as Regionais</option>
+                            <option value="CE-FOR">CE-FOR (Fortaleza)</option>
+                            <option value="CE-SUL">CE-SUL (Fortaleza Sul)</option>
+                            <option value="PE-REC">PE-REC (Recife)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-mono text-slate-400 mb-1">SERVIÇO (service_code)</label>
+                        <select id="filter-srv" onchange="updateDashboard()" class="bg-slate-900 border border-slate-700 text-white text-sm rounded-xl px-3.5 py-2 focus:outline-none focus:border-snowflake">
+                            <option value="ALL">Todos os Serviços</option>
+                            <option value="FIXO">FIXO (Serviço Fixo)</option>
+                            <option value="BANDA">BANDA (Banda Larga)</option>
+                            <option value="FIBRA">FIBRA (Fibra Óptica)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="glass-card rounded-2xl p-5 border-l-4 border-l-snowflake">
+                    <span class="text-xs font-mono text-slate-400">completed_orders</span>
+                    <p class="mt-2 text-3xl font-extrabold text-white" id="kpi-total">12</p>
+                    <p class="mt-1 text-xs text-slate-400">Ordens concluídas (Denominador)</p>
+                </div>
+                <div class="glass-card rounded-2xl p-5 border-l-4 border-l-emerald-400">
+                    <span class="text-xs font-mono text-slate-400">on_time_rate</span>
+                    <p class="mt-2 text-3xl font-extrabold text-emerald-400" id="kpi-ontime">75.0%</p>
+                    <p class="mt-1 text-xs text-slate-400" id="kpi-ontime-sub">9 de 12 no prazo</p>
+                </div>
+                <div class="glass-card rounded-2xl p-5 border-l-4 border-l-amber-400">
+                    <span class="text-xs font-mono text-slate-400">repeat_rate_30d</span>
+                    <p class="mt-2 text-3xl font-extrabold text-amber-400" id="kpi-repeat">16.7%</p>
+                    <p class="mt-1 text-xs text-slate-400" id="kpi-repeat-sub">2 reincidentes em 30d</p>
+                </div>
+                <div class="glass-card rounded-2xl p-5 border-l-4 border-l-dbt">
+                    <span class="text-xs font-mono text-slate-400">warranty_rate_30d</span>
+                    <p class="mt-2 text-3xl font-extrabold text-dbt" id="kpi-warranty">16.7%</p>
+                    <p class="mt-1 text-xs text-slate-400" id="kpi-warranty-sub">2 acionamentos garantia</p>
+                </div>
+            </div>
+
+            <!-- Chart + Table -->
+            <div class="mt-8 grid lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-5 glass-card rounded-2xl p-6">
+                    <h3 class="text-sm font-bold text-white mb-4">Ordens Concluídas vs. No Prazo por Dia</h3>
+                    <div class="h-64">
+                        <canvas id="kpiChart"></canvas>
+                    </div>
+                </div>
+                <div class="lg:col-span-7 glass-card rounded-2xl p-6 overflow-x-auto">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-sm font-bold text-white">Detalhe de Ordens (<code class="text-snowflake">fct_work_order</code>)</h3>
+                        <span class="text-xs font-mono text-slate-400" id="row-count">12 registros</span>
+                    </div>
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-400 font-mono">
+                                <th class="py-2 pr-3">ID</th>
+                                <th class="py-2 px-3">Data</th>
+                                <th class="py-2 px-3">Regional</th>
+                                <th class="py-2 px-3">Serviço</th>
+                                <th class="py-2 px-3">Técnico</th>
+                                <th class="py-2 px-3 text-center">Prazo</th>
+                                <th class="py-2 pl-3 text-center">Rep. 30d</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orders-table" class="divide-y divide-slate-800/60 font-mono"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Governança, MDM, LGPD & Segurança -->
+    <section id="governanca" class="py-20 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div class="max-w-2xl">
+                    <span class="text-xs font-mono uppercase tracking-widest text-snowflake">05. Governança & Compliance</span>
+                    <h2 class="mt-2 text-3xl font-bold text-white">Data Governance, MDM, LGPD & Segurança</h2>
+                    <p class="mt-3 text-slate-300">Controles aplicados no código e diretrizes de produção mapeados em <code class="text-xs bg-slate-800 px-2 py-0.5 rounded">docs/governance_and_security.md</code>.</p>
+                </div>
+                <a href="governance_and_security.md" class="text-xs font-mono text-snowflake hover:underline">Ver mapeamento completo →</a>
+            </div>
+
+            <div class="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="glass-card rounded-2xl p-5">
+                    <span class="text-xs font-mono text-snowflake">CATALOG & LINEAGE</span>
+                    <h3 class="mt-2 text-base font-bold text-white">Rastreabilidade Total</h3>
+                    <p class="mt-2 text-xs text-slate-300 leading-relaxed">
+                        Documentação viva via YAML + <code class="bg-slate-800 px-1 rounded">dbt docs</code> e grafo DAG de <code class="bg-slate-800 px-1 rounded">RAW</code> até <code class="bg-slate-800 px-1 rounded">MART</code>, com desempate auditável via <code class="bg-slate-800 px-1 rounded">source_updated_at</code>.
+                    </p>
+                </div>
+                <div class="glass-card rounded-2xl p-5">
+                    <span class="text-xs font-mono text-emerald-400">DATA QUALITY</span>
+                    <h3 class="mt-2 text-base font-bold text-white">Contratos & Reconciliação</h3>
+                    <p class="mt-2 text-xs text-slate-300 leading-relaxed">
+                        Testes de chave única, integridade referencial, testes singulares de taxas <code class="bg-slate-800 px-1 rounded">[0, 1]</code> e reconciliação <code class="bg-slate-800 px-1 rounded">analyses/reconciliation.sql</code>.
+                    </p>
+                </div>
+                <div class="glass-card rounded-2xl p-5">
+                    <span class="text-xs font-mono text-amber-400">MDM & HISTÓRICO</span>
+                    <h3 class="mt-2 text-base font-bold text-white">Domínios & SCD Tipo 2</h3>
+                    <p class="mt-2 text-xs text-slate-300 leading-relaxed">
+                        Dimensões conformadas (<code class="bg-slate-800 px-1 rounded">dim_geography</code>, <code class="bg-slate-800 px-1 rounded">dim_service</code>) e rastreamento histórico de alterações via <code class="bg-slate-800 px-1 rounded">snap_geography</code>.
+                    </p>
+                </div>
+                <div class="glass-card rounded-2xl p-5">
+                    <span class="text-xs font-mono text-dbt">LGPD & SEGURANÇA</span>
+                    <h3 class="mt-2 text-base font-bold text-white">Privacidade & RBAC</h3>
+                    <p class="mt-2 text-xs text-slate-300 leading-relaxed">
+                        Dados 100% sintéticos, minimização de exposição granular no BI, credenciais via <code class="bg-slate-800 px-1 rounded">env_var()</code>/Secrets, mascaramento e RBAC de menor privilégio.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FinOps & Controle de OPEX -->
+    <section id="finops" class="py-20 bg-slate-950/40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div class="max-w-2xl">
+                    <span class="text-xs font-mono uppercase tracking-widest text-emerald-400">06. FinOps & Economia de Plataforma</span>
+                    <h2 class="mt-2 text-3xl font-bold text-white">OPEX Previsível & Self-Service BI</h2>
+                    <p class="mt-3 text-slate-300">Desenho orientado a ROI: desacoplamento entre processamento pesado e camada de consumo de alta concorrência (<code class="text-xs bg-slate-800 px-2 py-0.5 rounded">docs/finops_opex.md</code>).</p>
+                </div>
+                <a href="finops_opex.md" class="text-xs font-mono text-emerald-400 hover:underline">Ler guia FinOps / OPEX →</a>
+            </div>
+
+            <div class="mt-10 grid md:grid-cols-3 gap-6">
+                <div class="glass-card rounded-2xl p-6">
+                    <h3 class="text-base font-bold text-white">1. Compute Enxuto no dbt</h3>
+                    <p class="mt-2 text-sm text-slate-300 leading-relaxed">
+                        Warehouses dedicados (<code class="text-xs bg-slate-800 px-1 rounded">X-Small</code>) com <code class="text-xs bg-slate-800 px-1 rounded">AUTO_SUSPEND = 60s</code>, views em <code class="text-xs bg-slate-800 px-1 rounded">STG/INT</code>, carga incremental <code class="text-xs bg-slate-800 px-1 rounded">merge</code> por janela e remoção automática de schemas de CI.
+                    </p>
+                </div>
+                <div class="glass-card rounded-2xl p-6">
+                    <h3 class="text-base font-bold text-white">2. Self-Service BI sem Susto</h3>
+                    <p class="mt-2 text-sm text-slate-300 leading-relaxed">
+                        Painéis conectados prioritariamente a <code class="text-xs bg-slate-800 px-1 rounded">fct_daily_operational_kpis</code> em modo Import agendado ou DirectQuery filtrado, evitando varreduras ad-hoc no detalhe bruto.
+                    </p>
+                </div>
+                <div class="glass-card rounded-2xl p-6">
+                    <h3 class="text-base font-bold text-white">3. Serving Layer (Aurora / SQL Server)</h3>
+                    <p class="mt-2 text-sm text-slate-300 leading-relaxed">
+                        Portabilidade do modelo dbt para rodar processamento pesado em batch (Spark/Snowflake) e publicar a camada final <code class="text-xs bg-slate-800 px-1 rounded">MART</code> em <strong>Amazon Aurora</strong> ou <strong>SQL Server</strong> com OPEX fixo para consumo.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800/80 py-10 bg-slate-950/60">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-400">
+            <div>
+                <strong class="text-white">Renato Mesquita</strong> · Data Engineering & Analytics Architecture
+            </div>
+            <div class="text-xs font-mono text-slate-500">
+                Dados 100% sintéticos para fins de portfólio · MIT License
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const layers = {
+            raw: {
+                title: 'Camada RAW (Aterrissagem)',
+                badge: 'Schema: RAW · Imutável',
+                desc: 'Preserva os dados exatamente como chegam das fontes operacionais, sem aplicação de regras de negócio. No laboratório, os arquivos CSV são carregados via dbt seed; em produção, são alimentados por Snowpipe, Airflow ou Spark batch.',
+                bullets: [
+                    'seeds/raw_work_orders.csv (ordens operacionais)',
+                    'seeds/seed_geography.csv (regionais e áreas)',
+                    'seeds/seed_service.csv (famílias de serviço)'
+                ],
+                filename: 'dbt_project.yml (Configuração RAW)',
+                code: `seeds:
+  report_operacional:
+    +schema: RAW
+    +quote_columns: false`
+            },
+            stg: {
+                title: 'Camada STAGING (Padronização)',
+                badge: 'Materialização: View · Schema: STG',
+                desc: 'Converte tipos de forma segura com funções nativas do Snowflake (try_to_date, try_to_number, try_to_timestamp_ntz), normaliza strings e elimina duplicidades pela chave natural work_order_id.',
+                bullets: [
+                    'Deduplicação determinística via QUALIFY ROW_NUMBER()',
+                    'Desempate pelo timestamp mais recente (source_updated_at)',
+                    'Filtro de registros sem chave natural válida'
+                ],
+                filename: 'models/staging/stg_work_orders.sql',
+                code: `select
+    work_order_id,
+    try_to_date(event_date) as event_date,
+    upper(trim(geography_code)) as geography_code,
+    upper(trim(service_code)) as service_code,
+    try_to_number(completed_on_time) as completed_on_time,
+    try_to_timestamp_ntz(source_updated_at) as source_updated_at
+from {{ source('raw', 'raw_work_orders') }}
+qualify row_number() over (
+    partition by work_order_id
+    order by try_to_timestamp_ntz(source_updated_at) desc
+) = 1`
+            },
+            int: {
+                title: 'Camada INTERMEDIATE (Regras & Joins)',
+                badge: 'Materialização: View · Schema: INT',
+                desc: 'Aplica filtros de negócio (apenas ordens com status COMPLETED) e enriquece o evento operacional com atributos de geografia e família de serviço antes da carga nos marts.',
+                bullets: [
+                    'Isola regras reutilizáveis de filtro de status',
+                    'Enriquece com state_code, area_code e service_family',
+                    'Prepara a base limpa para os modelos fatos'
+                ],
+                filename: 'models/intermediate/int_work_order_metrics.sql',
+                code: `select
+    w.work_order_id,
+    w.event_date,
+    w.geography_code,
+    w.service_code,
+    w.technician_id,
+    w.scheduled_flag,
+    w.completed_on_time,
+    w.repeated_30d,
+    w.warranty_30d,
+    g.state_code,
+    g.area_code,
+    s.service_family
+from {{ ref('stg_work_orders') }} w
+left join {{ ref('stg_geography') }} g using (geography_code)
+left join {{ ref('stg_service') }} s using (service_code)
+where w.status = 'COMPLETED'`
+            },
+            mart: {
+                title: 'Camada MARTS (Star Schema & KPIs)',
+                badge: 'Materialização: Table / Incremental · MART',
+                desc: 'Publica as dimensões conformadas (dim_date, dim_geography, dim_service) e dois fatos com grãos explícitos: o detalhe auditável por ordem (fct_work_order) e o consolidado diário (fct_daily_operational_kpis).',
+                bullets: [
+                    'fct_work_order: incremental merge com lookback configurável',
+                    'fct_daily_operational_kpis: grão data + regional + serviço',
+                    'Taxas protegidas contra divisão por zero via nullif()'
+                ],
+                filename: 'models/marts/fct_daily_operational_kpis.sql',
+                code: `select
+    date_day,
+    geography_code,
+    service_code,
+    completed_orders,
+    on_time_orders,
+    on_time_orders / nullif(completed_orders, 0)::float as on_time_rate,
+    repeated_orders_30d / nullif(completed_orders, 0)::float as repeat_rate_30d,
+    warranty_orders_30d / nullif(completed_orders, 0)::float as warranty_rate_30d
+from grouped`
+            },
+            snap: {
+                title: 'Snapshots & Testes de Qualidade',
+                badge: 'SCD Tipo 2 · Data Contracts',
+                desc: 'Rastreia mudanças cadastrais nas regionais e áreas operacionais via dbt snapshot (estratégia check) e bloqueia deploys caso qualquer regra matemática de KPI seja violada.',
+                bullets: [
+                    'snapshots/snap_geography.sql (histórico SCD2)',
+                    'tests/assert_kpi_rates_between_zero_and_one.sql',
+                    'tests/assert_kpi_numerators_not_above_denominator.sql'
+                ],
+                filename: 'tests/assert_kpi_numerators_not_above_denominator.sql',
+                code: `select *
+from {{ ref('fct_daily_operational_kpis') }}
+where on_time_orders > completed_orders
+   or scheduled_orders > completed_orders
+   or repeated_orders_30d > completed_orders
+   or warranty_orders_30d > completed_orders`
+            }
+        };
+
+        function selectLayer(key) {
+            document.querySelectorAll('.layer-btn').forEach(btn => btn.classList.remove('layer-active'));
+            document.getElementById('btn-' + key).classList.add('layer-active');
+
+            const data = layers[key];
+            document.getElementById('layer-details').innerHTML = `
+                <span class="inline-block text-xs font-mono px-2.5 py-1 rounded bg-snowflake/15 text-snowflake border border-snowflake/30">${data.badge}</span>
+                <h3 class="mt-3 text-2xl font-bold text-white">${data.title}</h3>
+                <p class="mt-3 text-sm text-slate-300 leading-relaxed">${data.desc}</p>
+                <ul class="mt-5 space-y-2 text-xs font-mono text-slate-300">
+                    ${data.bullets.map(b => `<li class="flex items-start gap-2"><span class="text-snowflake">▸</span><span>${b}</span></li>`).join('')}
+                </ul>
+            `;
+            document.getElementById('code-filename').textContent = data.filename;
+            document.getElementById('code-snippet').textContent = data.code;
+        }
+
+        const workOrders = [
+            { id: 'OS1001', date: '2026-11-01', geo: 'CE-FOR', srv: 'FIXO', tech: 'T001', sched: 1, ontime: 1, rep: 0, war: 0 },
+            { id: 'OS1002', date: '2026-11-01', geo: 'CE-FOR', srv: 'BANDA', tech: 'T002', sched: 1, ontime: 1, rep: 0, war: 0 },
+            { id: 'OS1003', date: '2026-11-01', geo: 'CE-SUL', srv: 'FIBRA', tech: 'T003', sched: 1, ontime: 0, rep: 1, war: 0 },
+            { id: 'OS1004', date: '2026-11-02', geo: 'PE-REC', srv: 'FIXO', tech: 'T004', sched: 1, ontime: 1, rep: 0, war: 1 },
+            { id: 'OS1005', date: '2026-11-02', geo: 'CE-FOR', srv: 'FIBRA', tech: 'T005', sched: 0, ontime: 1, rep: 0, war: 0 },
+            { id: 'OS1006', date: '2026-11-02', geo: 'CE-SUL', srv: 'BANDA', tech: 'T006', sched: 1, ontime: 1, rep: 0, war: 0 },
+            { id: 'OS1007', date: '2026-11-03', geo: 'PE-REC', srv: 'FIBRA', tech: 'T007', sched: 1, ontime: 0, rep: 1, war: 1 },
+            { id: 'OS1008', date: '2026-11-03', geo: 'CE-FOR', srv: 'FIXO', tech: 'T008', sched: 1, ontime: 1, rep: 0, war: 0 },
+            { id: 'OS1009', date: '2026-11-03', geo: 'CE-SUL', srv: 'FIXO', tech: 'T009', sched: 1, ontime: 1, rep: 0, war: 0 },
+            { id: 'OS1010', date: '2026-11-04', geo: 'PE-REC', srv: 'BANDA', tech: 'T010', sched: 1, ontime: 1, rep: 0, war: 0 },
+            { id: 'OS1011', date: '2026-11-04', geo: 'CE-FOR', srv: 'BANDA', tech: 'T011', sched: 1, ontime: 0, rep: 0, war: 0 },
+            { id: 'OS1012', date: '2026-11-04', geo: 'CE-SUL', srv: 'FIBRA', tech: 'T012', sched: 1, ontime: 1, rep: 0, war: 0 }
+        ];
+
+        let chartInstance = null;
+
+        function updateDashboard() {
+            const geo = document.getElementById('filter-geo').value;
+            const srv = document.getElementById('filter-srv').value;
+
+            const filtered = workOrders.filter(o =>
+                (geo === 'ALL' || o.geo === geo) &&
+                (srv === 'ALL' || o.srv === srv)
+            );
+
+            const total = filtered.length;
+            const ontime = filtered.reduce((acc, o) => acc + o.ontime, 0);
+            const repeat = filtered.reduce((acc, o) => acc + o.rep, 0);
+            const warranty = filtered.reduce((acc, o) => acc + o.war, 0);
+
+            document.getElementById('kpi-total').textContent = total;
+            document.getElementById('kpi-ontime').textContent = total ? ((ontime / total) * 100).toFixed(1) + '%' : '0.0%';
+            document.getElementById('kpi-ontime-sub').textContent = `${ontime} de ${total} no prazo`;
+            document.getElementById('kpi-repeat').textContent = total ? ((repeat / total) * 100).toFixed(1) + '%' : '0.0%';
+            document.getElementById('kpi-repeat-sub').textContent = `${repeat} reincidentes em 30d`;
+            document.getElementById('kpi-warranty').textContent = total ? ((warranty / total) * 100).toFixed(1) + '%' : '0.0%';
+            document.getElementById('kpi-warranty-sub').textContent = `${warranty} acionamentos garantia`;
+            document.getElementById('row-count').textContent = `${total} registros`;
+
+            const tbody = document.getElementById('orders-table');
+            tbody.innerHTML = filtered.map(o => `
+                <tr class="hover:bg-slate-900/50">
+                    <td class="py-2 pr-3 text-snowflake font-semibold">${o.id}</td>
+                    <td class="py-2 px-3 text-slate-300">${o.date}</td>
+                    <td class="py-2 px-3 text-slate-300">${o.geo}</td>
+                    <td class="py-2 px-3 text-slate-300">${o.srv}</td>
+                    <td class="py-2 px-3 text-slate-400">${o.tech}</td>
+                    <td class="py-2 px-3 text-center">${o.ontime ? '<span class="text-emerald-400">✔</span>' : '<span class="text-rose-400">✖</span>'}</td>
+                    <td class="py-2 pl-3 text-center">${o.rep ? '<span class="text-amber-400">SIM</span>' : '<span class="text-slate-500">NÃO</span>'}</td>
+                </tr>
+            `).join('');
+
+            const dates = ['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04'];
+            const totalByDate = dates.map(d => filtered.filter(o => o.date === d).length);
+            const ontimeByDate = dates.map(d => filtered.filter(o => o.date === d && o.ontime === 1).length);
+
+            if (chartInstance) chartInstance.destroy();
+            const ctx = document.getElementById('kpiChart').getContext('2d');
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['01/Nov', '02/Nov', '03/Nov', '04/Nov'],
+                    datasets: [
+                        {
+                            label: 'Concluídas',
+                            data: totalByDate,
+                            backgroundColor: 'rgba(41, 181, 232, 0.75)',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'No Prazo',
+                            data: ontimeByDate,
+                            backgroundColor: 'rgba(52, 211, 153, 0.85)',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#CBD5E1', font: { family: 'Inter', size: 11 } } }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#94A3B8' }, grid: { color: 'rgba(148,163,184,0.08)' } },
+                        y: { beginAtZero: true, ticks: { stepSize: 1, color: '#94A3B8' }, grid: { color: 'rgba(148,163,184,0.08)' } }
+                    }
+                }
+            });
+        }
+
+        selectLayer('raw');
+        updateDashboard();
+    </script>
+</body>
+</html>

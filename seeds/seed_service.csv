@@ -1,0 +1,4 @@
+service_code,service_name,service_family
+FIXO,Serviço Fixo,VOZ
+BANDA,Serviço Banda Larga,DADOS
+FIBRA,Fibra Óptica,FIBRA
