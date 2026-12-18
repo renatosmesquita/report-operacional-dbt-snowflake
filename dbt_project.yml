@@ -1,0 +1,31 @@
+name: 'report_operacional'
+version: '1.0.0'
+config-version: 2
+profile: 'report_operacional'
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+clean-targets: ["target", "dbt_packages"]
+vars:
+  operational_lookback_days: 7
+models:
+  report_operacional:
+    staging:
+      +materialized: view
+      +schema: STG
+    intermediate:
+      +materialized: view
+      +schema: INT
+    marts:
+      +materialized: table
+      +schema: MART
+seeds:
+  report_operacional:
+    +schema: RAW
+    +quote_columns: false
+snapshots:
+  report_operacional:
+    +target_schema: SNAPSHOTS
